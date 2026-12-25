@@ -227,7 +227,6 @@ pub fn ParetoScatterChart(dataset_name: String, dataset: Dataset, lang: Lang) ->
         .iter()
         .map(|p| {
             let lw = p.name.len() as f64 * 5.3 + 6.0;
-            let lh = 11.5;
 
             // Candidate offsets: (dx, dy, anchor) across near, medium, and outer rings.
             let candidates: [(f64, f64, &str); 18] = [
@@ -266,14 +265,17 @@ pub fn ParetoScatterChart(dataset_name: String, dataset: Dataset, lang: Lang) ->
                     x1: x0 + lw,
                     y1: ty + 2.5,
                 };
-                if rect.x0 < 4.0 || rect.x1 > w - 4.0 || rect.y0 < 4.0 || rect.y1 > h - pad_b + 6.0 {
+                if rect.x0 < 4.0 || rect.x1 > w - 4.0 || rect.y0 < 4.0 || rect.y1 > h - pad_b + 6.0
+                {
                     continue;
                 }
                 let hits_box = boxes.iter().any(|b| rect.overlaps(b));
                 let hits_dot = dot_centers.iter().any(|&(dcx, dcy)| {
-                    (dcx - p.cx).abs() > 0.1 || (dcy - p.cy).abs() > 0.1
-                        ? (dcx >= rect.x0 - 4.0 && dcx <= rect.x1 + 4.0 && dcy >= rect.y0 - 4.0 && dcy <= rect.y1 + 4.0)
-                        : false
+                    ((dcx - p.cx).abs() > 0.1 || (dcy - p.cy).abs() > 0.1)
+                        && dcx >= rect.x0 - 4.0
+                        && dcx <= rect.x1 + 4.0
+                        && dcy >= rect.y0 - 4.0
+                        && dcy <= rect.y1 + 4.0
                 });
                 if !hits_box && !hits_dot {
                     chosen = Some((tx, ty, anchor, rect));
@@ -281,13 +283,20 @@ pub fn ParetoScatterChart(dataset_name: String, dataset: Dataset, lang: Lang) ->
                 }
             }
 
-            let (tx, ty, anchor, lbl_cls, show_leader) = if let Some((tx, ty, anchor, rect)) = chosen {
-                boxes.push(rect);
-                let dist = ((tx - p.cx).powi(2) + (ty - p.cy).powi(2)).sqrt();
-                (tx, ty, anchor, "scatter-lbl", dist > 15.0)
-            } else {
-                (p.cx + 8.0, p.cy + 3.0, "start", "scatter-lbl scatter-lbl--hover", false)
-            };
+            let (tx, ty, anchor, lbl_cls, show_leader) =
+                if let Some((tx, ty, anchor, rect)) = chosen {
+                    boxes.push(rect);
+                    let dist = ((tx - p.cx).powi(2) + (ty - p.cy).powi(2)).sqrt();
+                    (tx, ty, anchor, "scatter-lbl", dist > 15.0)
+                } else {
+                    (
+                        p.cx + 8.0,
+                        p.cy + 3.0,
+                        "start",
+                        "scatter-lbl scatter-lbl--hover",
+                        false,
+                    )
+                };
 
             let tip = format!(
                 "{}: {} / {}",
