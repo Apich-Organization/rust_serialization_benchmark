@@ -146,29 +146,192 @@ pub fn ParetoScatterChart(dataset_name: String, dataset: Dataset, lang: Lang) ->
     let span_x = (max_x - min_x).max(0.1);
     let span_y = (max_y - min_y).max(0.1);
 
-    let pad_l = 56.0;
-    let pad_r = 24.0;
-    let pad_t = 20.0;
-    let pad_b = 36.0;
-    let w = 520.0;
-    let h = 270.0;
+    let pad_l = 52.0;
+    let pad_r = 72.0;
+    let pad_t = 24.0;
+    let pad_b = 38.0;
+    let w = 560.0;
+    let h = 330.0;
     let plot_w = w - pad_l - pad_r;
     let plot_h = h - pad_t - pad_b;
 
-    let dots = pts
+    struct PlacedPt {
+        name: String,
+        ser_ns: f64,
+        size: u64,
+        cx: f64,
+        cy: f64,
+        is_pareto: bool,
+    }
+
+    let mut placed_pts: Vec<PlacedPt> = pts
         .iter()
         .map(|p| {
             let nx = (p.ser_ns.ln() - min_x) / span_x;
-            let ny = ( (p.size as f64).ln() - min_y) / span_y;
-            let cx = pad_l + nx * plot_w;
-            let cy = pad_t + plot_h - ny * plot_h;
-            let tip = format!("{}: {} / {}", p.name, crate::data::format_nanos(p.ser_ns), format_bytes(p.size));
+            let ny = ((p.size as f64).ln() - min_y) / span_y;
+            let is_pareto = !pts.iter().any(|other| {
+                other.ser_ns <= p.ser_ns
+                    && other.size <= p.size
+                    && (other.ser_ns < p.ser_ns || other.size < p.size)
+            });
+            PlacedPt {
+                name: p.name.clone(),
+                ser_ns: p.ser_ns,
+                size: p.size,
+                cx: pad_l + nx * plot_w,
+                cy: pad_t + plot_h - ny * plot_h,
+                is_pareto,
+            }
+        })
+        .collect();
+
+    // Build Pareto frontier polyline sorted by serialize time.
+    let mut frontier: Vec<(f64, f64)> = placed_pts
+        .iter()
+        .filter(|p| p.is_pareto)
+        .map(|p| (p.ser_ns, p.cx))
+        .zip(
+            placed_pts
+                .iter()
+                .filter(|p| p.is_pareto)
+                .map(|p| p.cy),
+        )
+        .map(|((ser, cx), cy)| (ser, (cx, cy)))
+        .fold(Vec::new(), |mut acc, (ser, xy)| {
+            acc.push((ser, xy));
+            acc
+        });
+    frontier.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    let frontier_points: String = frontier
+        .iter()
+        .map(|(_, (cx, cy))| format!("{cx:.1},{cy:.1}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    // Place Pareto labels first, then remaining points sorted left-to-right.
+    placed_pts.sort_by(|a, b| {
+        b.is_pareto
+            .cmp(&a.is_pareto)
+            .then_with(|| a.cx.partial_cmp(&b.cx).unwrap_or(std::cmp::Ordering::Equal))
+            .then_with(|| a.cy.partial_cmp(&b.cy).unwrap_or(std::cmp::Ordering::Equal))
+    });
+
+    #[derive(Clone, Copy)]
+    struct Rect {
+        x0: f64,
+        y0: f64,
+        x1: f64,
+        y1: f64,
+    }
+
+    impl Rect {
+        fn overlaps(&self, o: &Rect) -> bool {
+            self.x0 < o.x1 && self.x1 > o.x0 && self.y0 < o.y1 && self.y1 > o.y0
+        }
+    }
+
+    let mut boxes: Vec<Rect> = Vec::new();
+    let dot_centers: Vec<(f64, f64)> = placed_pts.iter().map(|p| (p.cx, p.cy)).collect();
+
+    let dots = placed_pts
+        .iter()
+        .map(|p| {
+            let lw = p.name.len() as f64 * 5.3 + 6.0;
+            let lh = 11.5;
+
+            // Candidate offsets: (dx, dy, anchor) across near, medium, and outer rings.
+            let candidates: [(f64, f64, &str); 18] = [
+                (8.0, 3.0, "start"),
+                (-8.0, 3.0, "end"),
+                (0.0, -9.0, "middle"),
+                (0.0, 15.0, "middle"),
+                (7.0, -8.0, "start"),
+                (7.0, 13.0, "start"),
+                (-7.0, -8.0, "end"),
+                (-7.0, 13.0, "end"),
+                (18.0, -12.0, "start"),
+                (18.0, 16.0, "start"),
+                (-18.0, -12.0, "end"),
+                (-18.0, 16.0, "end"),
+                (0.0, -21.0, "middle"),
+                (0.0, 26.0, "middle"),
+                (28.0, 3.0, "start"),
+                (-28.0, 3.0, "end"),
+                (24.0, -20.0, "start"),
+                (-24.0, 22.0, "end"),
+            ];
+
+            let mut chosen: Option<(f64, f64, &'static str, Rect)> = None;
+            for (dx, dy, anchor) in candidates {
+                let tx = p.cx + dx;
+                let ty = p.cy + dy;
+                let x0 = match anchor {
+                    "start" => tx,
+                    "end" => tx - lw,
+                    _ => tx - lw * 0.5,
+                };
+                let rect = Rect {
+                    x0,
+                    y0: ty - 9.0,
+                    x1: x0 + lw,
+                    y1: ty + 2.5,
+                };
+                if rect.x0 < 4.0 || rect.x1 > w - 4.0 || rect.y0 < 4.0 || rect.y1 > h - pad_b + 6.0 {
+                    continue;
+                }
+                let hits_box = boxes.iter().any(|b| rect.overlaps(b));
+                let hits_dot = dot_centers.iter().any(|&(dcx, dcy)| {
+                    (dcx - p.cx).abs() > 0.1 || (dcy - p.cy).abs() > 0.1
+                        ? (dcx >= rect.x0 - 4.0 && dcx <= rect.x1 + 4.0 && dcy >= rect.y0 - 4.0 && dcy <= rect.y1 + 4.0)
+                        : false
+                });
+                if !hits_box && !hits_dot {
+                    chosen = Some((tx, ty, anchor, rect));
+                    break;
+                }
+            }
+
+            let (tx, ty, anchor, lbl_cls, show_leader) = if let Some((tx, ty, anchor, rect)) = chosen {
+                boxes.push(rect);
+                let dist = ((tx - p.cx).powi(2) + (ty - p.cy).powi(2)).sqrt();
+                (tx, ty, anchor, "scatter-lbl", dist > 15.0)
+            } else {
+                (p.cx + 8.0, p.cy + 3.0, "start", "scatter-lbl scatter-lbl--hover", false)
+            };
+
+            let tip = format!(
+                "{}: {} / {}",
+                p.name,
+                crate::data::format_nanos(p.ser_ns),
+                format_bytes(p.size)
+            );
+            let dot_cls = if p.is_pareto {
+                "scatter-dot scatter-dot--pareto"
+            } else {
+                "scatter-dot"
+            };
+            let r = if p.is_pareto { "5.2" } else { "4.2" };
+
             view! {
                 <g class="scatter-pt">
-                    <circle cx=format!("{cx:.1}") cy=format!("{cy:.1}") r="5" class="scatter-dot">
+                    {show_leader.then(|| view! {
+                        <line
+                            x1=format!("{:.1}", p.cx)
+                            y1=format!("{:.1}", p.cy)
+                            x2=format!("{tx:.1}")
+                            y2=format!("{:.1}", ty - 3.0)
+                            class="scatter-leader"
+                        />
+                    })}
+                    <circle cx=format!("{:.1}", p.cx) cy=format!("{:.1}", p.cy) r=r class=dot_cls>
                         <title>{tip}</title>
                     </circle>
-                    <text x=format!("{:.1}", cx + 7.0) y=format!("{:.1}", cy + 3.0) class="scatter-lbl">
+                    <text
+                        x=format!("{tx:.1}")
+                        y=format!("{ty:.1}")
+                        text-anchor=anchor
+                        class=lbl_cls
+                    >
                         {p.name.clone()}
                     </text>
                 </g>
@@ -180,11 +343,14 @@ pub fn ParetoScatterChart(dataset_name: String, dataset: Dataset, lang: Lang) ->
         <div class="glass chart-card chart-card--wide">
             <div class="chart-head">
                 <h3>{format!("{} — {}", dataset_name, lang.t("Speed vs. Wire Size (Pareto)", "速度与线缆体积帕累托分布"))}</h3>
-                <p class="chart-sub">{lang.t("Bottom-left is faster and smaller (log-log scale). Hover points for exact metrics.", "越靠左下角越快且体积越小（双对数坐标），悬停节点查看精确指标。")}</p>
+                <p class="chart-sub">{lang.t("Bottom-left is faster and smaller (log-log scale). Teal frontier = Pareto-optimal; hover any dot for exact metrics.", "越靠左下角越快且体积越小（双对数坐标）。青色虚线为帕累托前沿，悬停节点查看精确指标。")}</p>
             </div>
             <svg class="chart-svg" viewBox=format!("0 0 {w} {h}") role="img" aria-label="Pareto speed vs size scatter plot">
                 <line x1=pad_l.to_string() y1=pad_t.to_string() x2=pad_l.to_string() y2=(pad_t + plot_h).to_string() class="svg-axis" />
                 <line x1=pad_l.to_string() y1=(pad_t + plot_h).to_string() x2=(pad_l + plot_w).to_string() y2=(pad_t + plot_h).to_string() class="svg-axis" />
+                {(!frontier_points.is_empty()).then(|| view! {
+                    <polyline points=frontier_points fill="none" class="scatter-pareto-line" />
+                })}
                 <text x=(pad_l + plot_w / 2.0).to_string() y=(h - 6.0).to_string() text-anchor="middle" class="svg-axis-lbl">
                     {lang.t("← Faster Serialize Time (log) →", "← 更快的序列化耗时（对数） →")}
                 </text>
