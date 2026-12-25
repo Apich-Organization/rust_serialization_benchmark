@@ -186,25 +186,15 @@ pub fn ParetoScatterChart(dataset_name: String, dataset: Dataset, lang: Lang) ->
         .collect();
 
     // Build Pareto frontier polyline sorted by serialize time.
-    let mut frontier: Vec<(f64, f64)> = placed_pts
+    let mut frontier: Vec<(f64, f64, f64)> = placed_pts
         .iter()
         .filter(|p| p.is_pareto)
-        .map(|p| (p.ser_ns, p.cx))
-        .zip(
-            placed_pts
-                .iter()
-                .filter(|p| p.is_pareto)
-                .map(|p| p.cy),
-        )
-        .map(|((ser, cx), cy)| (ser, (cx, cy)))
-        .fold(Vec::new(), |mut acc, (ser, xy)| {
-            acc.push((ser, xy));
-            acc
-        });
+        .map(|p| (p.ser_ns, p.cx, p.cy))
+        .collect();
     frontier.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
     let frontier_points: String = frontier
         .iter()
-        .map(|(_, (cx, cy))| format!("{cx:.1},{cy:.1}"))
+        .map(|&(_, cx, cy)| format!("{cx:.1},{cy:.1}"))
         .collect::<Vec<_>>()
         .join(" ");
 
