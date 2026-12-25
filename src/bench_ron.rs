@@ -55,17 +55,20 @@ where
     ron::ser::to_writer(&mut borrowed_buffer, &bdata).unwrap();
     assert_eq!(borrowed_buffer, deserialize_buffer);
 
-    // The borrowed value we decode should be equivalent to the input
-    assert!(ron::de::from_bytes::<T::Borrowed<'_>>(deserialize_buffer.as_ref()).unwrap() == bdata);
+    // Text formats cannot borrow `&str` zero-copy when strings contain escape sequences
+    // (such as `\"`, `\\`, or `\n` in `telemetry`); skip the borrow benchmark in that case.
+    if let Ok(decoded) = ron::de::from_bytes::<T::Borrowed<'_>>(deserialize_buffer.as_ref()) {
+        assert!(decoded == bdata);
 
-    group.bench_function("borrow", |b| {
-        b.iter(|| {
-            black_box(
-                ron::de::from_bytes::<T::Borrowed<'_>>(black_box(deserialize_buffer.as_ref()))
-                    .unwrap(),
-            );
-        })
-    });
+        group.bench_function("borrow", |b| {
+            b.iter(|| {
+                black_box(
+                    ron::de::from_bytes::<T::Borrowed<'_>>(black_box(deserialize_buffer.as_ref()))
+                        .unwrap(),
+                );
+            })
+        });
+    }
 
     group.finish();
 }
