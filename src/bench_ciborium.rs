@@ -1,5 +1,6 @@
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
 use serde::{Deserialize, Serialize};
+use std::hint::black_box;
 
 pub fn bench<T>(name: &'static str, c: &mut Criterion, data: &T)
 where

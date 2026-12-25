@@ -1,31 +1,58 @@
-cargo-features = ["panic-immediate-abort"]
-
 [package]
-name = "pages"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-publish.workspace = true
+name = "apich-benchmark-site"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Apich Benchmarks — interactive Rust serialization benchmarks, statically generated with Leptos"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "ssg"
+path = "src/bin/ssg.rs"
+required-features = ["ssr"]
 
 [dependencies]
-enum-iterator.workspace = true
-fixed-map.workspace = true
-schema.workspace = true
-serde_json.workspace = true
-stylist = { workspace = true, features = ["macros", "yew_integration"] }
-wasm-bindgen.workspace = true
-yew = { workspace = true, features = ["csr"] }
+leptos = { version = "0.8", default-features = false }
+schema = { path = "../tools/schema" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
 
-[dependencies.web-sys]
-workspace = true
-features = [
-    'HtmlInputElement',
-    'HtmlSelectElement',
+console_error_panic_hook = { version = "0.1", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+js-sys = { version = "0.3", optional = true }
+web-sys = { version = "0.3", optional = true, features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlSelectElement",
+    "Location",
+    "History",
+    "Storage",
+    "Navigator",
+    "MediaQueryList",
+    "Event",
+    "InputEvent",
+    "MouseEvent",
+    "KeyboardEvent",
+    "PopStateEvent",
+    "HtmlDocument",
+    "DomRect",
+    "Clipboard",
+] }
+
+[features]
+default = []
+hydrate = [
+    "leptos/hydrate",
+    "dep:console_error_panic_hook",
+    "dep:wasm-bindgen",
+    "dep:js-sys",
+    "dep:web-sys",
 ]
-
-[profile.release]
-codegen-units = 1
-lto = "fat"
-opt-level = 'z'
-panic = "immediate-abort"
-strip = "debuginfo"
+ssr = ["leptos/ssr"]

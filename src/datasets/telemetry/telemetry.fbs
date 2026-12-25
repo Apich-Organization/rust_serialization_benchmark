@@ -1,0 +1,45 @@
+namespace telemetry;
+
+enum Severity : ubyte {
+    Trace = 0,
+    Debug = 1,
+    Info = 2,
+    Warn = 3,
+    Error = 4,
+    Fatal = 5
+}
+
+table Tag {
+    key: string (required);
+    value: string (required);
+}
+
+table SpanEvent {
+    offset_ns: long;
+    name: string (required);
+    dropped: bool;
+    measurement: double = null;
+}
+
+table TelemetryRecord {
+    trace_id: ulong;
+    timestamp_ns: long;
+    delta_ns: long;
+    sequence: uint;
+    status_code: int;
+    severity: Severity;
+    sampled: bool;
+    cpu_usage: double;
+    latency_ms: float;
+    service: string (required);
+    message: string (required);
+    error_detail: string;
+    retry_after_ms: long = null;
+    payload: [ubyte] (required);
+    tags: [Tag] (required);
+    events: [SpanEvent] (required);
+}
+
+table TelemetryBatch {
+    records: [TelemetryRecord] (required);
+}

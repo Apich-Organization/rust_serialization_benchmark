@@ -1,5 +1,6 @@
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
 use flatbuffers::{FlatBufferBuilder, Follow, Verifiable, WIPOffset};
+use std::hint::black_box;
 
 pub trait Serialize<'a> {
     type Target: 'a + Follow<'a> + Verifiable;

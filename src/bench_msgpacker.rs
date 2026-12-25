@@ -1,6 +1,7 @@
 use core::fmt;
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
 use msgpacker::{Encoder, EncoderSlice, Packable, Unpackable, UnpackableBorrowed};
+use std::hint::black_box;
 
 use crate::datasets::BorrowableData;
 

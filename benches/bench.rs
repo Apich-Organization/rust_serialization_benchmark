@@ -1,5 +1,5 @@
 #[allow(unused_imports)]
-use criterion::{black_box, criterion_main, Criterion};
+use criterion::{criterion_main, Criterion};
 use rand_pcg::Lcg64Xsh32;
 #[cfg(feature = "bilrost")]
 use rust_serialization_benchmark::bench_bilrost;
@@ -58,6 +58,7 @@ use rust_serialization_benchmark::bench_wincode;
 #[cfg(feature = "zerompk")]
 use rust_serialization_benchmark::bench_zerompk;
 use rust_serialization_benchmark::generate_vec;
+use std::hint::black_box;
 
 /// Deduplicates simple calls to benchmarking functions for libraries that do not need any extra
 /// parameters or closures to be provided.
@@ -579,6 +580,110 @@ fn bench_mk48(c: &mut Criterion) {
     );
 }
 
+fn bench_telemetry(c: &mut Criterion) {
+    use rust_serialization_benchmark::datasets::telemetry::{TelemetryBatch, TelemetryRecord};
+
+    const BENCH: &'static str = "telemetry";
+
+    const STATE: u64 = 3141592653;
+    const STREAM: u64 = 5897932384;
+
+    let mut rng = Lcg64Xsh32::new(STATE, STREAM);
+
+    const RECORDS: usize = 500;
+    let data = TelemetryBatch {
+        records: generate_vec::<_, TelemetryRecord>(&mut rng, RECORDS..RECORDS + 1),
+    };
+
+    bench_unvarying!(BENCH, c, data; borrowable);
+
+    #[cfg(feature = "capnp")]
+    bench_capnp::bench(BENCH, c, &data, |bytes| {
+        let message_reader =
+            capnp::serialize::read_message_from_flat_slice(bytes, Default::default()).unwrap();
+        let data = message_reader
+            .get_root::<rust_serialization_benchmark::datasets::telemetry::cp::telemetry_batch::Reader>()
+            .unwrap();
+        for rec in data.get_records().unwrap().iter() {
+            black_box(rec.get_trace_id());
+            black_box(rec.get_severity().unwrap());
+        }
+    });
+
+    #[cfg(feature = "capnp")]
+    bench_capnp::bench_packed(BENCH, c, &data, |bytes| {
+        let message_reader =
+            capnp::serialize_packed::read_message(bytes, Default::default()).unwrap();
+        let data = message_reader
+            .get_root::<rust_serialization_benchmark::datasets::telemetry::cp::telemetry_batch::Reader>()
+            .unwrap();
+        for rec in data.get_records().unwrap().iter() {
+            black_box(rec.get_trace_id());
+            black_box(rec.get_severity().unwrap());
+        }
+    });
+
+    #[cfg(feature = "flatbuffers")]
+    bench_flatbuffers::bench(
+        BENCH,
+        c,
+        &data,
+        |bytes| unsafe {
+            let data = flatbuffers::root_unchecked::<
+                rust_serialization_benchmark::datasets::telemetry::fb::TelemetryBatch,
+            >(bytes);
+            for rec in data.records().iter() {
+                black_box(rec.trace_id());
+                black_box(rec.severity());
+            }
+        },
+        |bytes| {
+            let data = flatbuffers::root::<
+                rust_serialization_benchmark::datasets::telemetry::fb::TelemetryBatch,
+            >(bytes)
+            .unwrap();
+            for rec in data.records().iter() {
+                black_box(rec.trace_id());
+                black_box(rec.severity());
+            }
+        },
+    );
+
+    #[cfg(feature = "rkyv")]
+    bench_rkyv::bench(
+        BENCH,
+        c,
+        &data,
+        |batch| {
+            for rec in batch.records.iter() {
+                black_box(rec.trace_id);
+                black_box(&rec.severity);
+            }
+        },
+        |batch| {
+            use rkyv::{munge::munge, vec::ArchivedVec};
+            use rust_serialization_benchmark::datasets::telemetry::{
+                ArchivedTelemetryBatch, ArchivedTelemetryRecord,
+            };
+
+            munge!(let ArchivedTelemetryBatch { records } = batch);
+            let mut records = ArchivedVec::as_slice_seal(records);
+
+            for i in 0..records.len() {
+                munge! {
+                    let ArchivedTelemetryRecord {
+                        mut sequence,
+                        mut sampled,
+                        ..
+                    } = records.as_mut().index(i);
+                }
+                *sequence = 0.into();
+                *sampled = true;
+            }
+        },
+    );
+}
+
 #[cfg(feature = "pprof")]
 mod profiling {
     use criterion::profiler::Profiler;
@@ -628,6 +733,7 @@ pub fn criterion_benchmark(c: &mut Criterion) {
     bench_mesh(c);
     bench_minecraft_savedata(c);
     bench_mk48(c);
+    bench_telemetry(c);
 }
 
 pub fn benches() {

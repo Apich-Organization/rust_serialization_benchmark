@@ -24,7 +24,7 @@ use flatbuffers::{FlatBufferBuilder, WIPOffset};
 pub use log_capnp as cp;
 #[cfg(feature = "flatbuffers")]
 pub use log_fb::log as fb;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 #[cfg(feature = "buffa")]
 use crate::bench_buffa;
@@ -90,10 +90,10 @@ pub struct Address {
 impl Generate for Address {
     fn generate<R: Rng>(rand: &mut R) -> Self {
         Self {
-            x0: rand.gen_range(0..=255),
-            x1: rand.gen_range(0..=255),
-            x2: rand.gen_range(0..=255),
-            x3: rand.gen_range(0..=255),
+            x0: rand.random_range(0..=255),
+            x1: rand.random_range(0..=255),
+            x2: rand.random_range(0..=255),
+            x3: rand.random_range(0..=255),
         }
     }
 }
@@ -406,13 +406,13 @@ impl Generate for Log {
         ];
         let date = format!(
             "{}/{}/{}:{}:{}:{} {}",
-            rand.gen_range(1..=28),
-            MONTHS[rand.gen_range(0..12)],
-            rand.gen_range(1970..=2021),
-            rand.gen_range(0..24),
-            rand.gen_range(0..60),
-            rand.gen_range(0..60),
-            TIMEZONE[rand.gen_range(0..25)],
+            rand.random_range(1..=28),
+            MONTHS[rand.random_range(0..12)],
+            rand.random_range(1970..=2021),
+            rand.random_range(0..24),
+            rand.random_range(0..60),
+            rand.random_range(0..60),
+            TIMEZONE[rand.random_range(0..25)],
         );
         const CODES: [u16; 63] = [
             100, 101, 102, 103, 200, 201, 202, 203, 204, 205, 206, 207, 208, 226, 300, 301, 302,
@@ -433,18 +433,18 @@ impl Generate for Log {
         const PROTOCOLS: [&str; 4] = ["HTTP/1.0", "HTTP/1.1", "HTTP/2", "HTTP/3"];
         let request = format!(
             "{} {} {}",
-            METHODS[rand.gen_range(0..5)],
-            ROUTES[rand.gen_range(0..7)],
-            PROTOCOLS[rand.gen_range(0..4)],
+            METHODS[rand.random_range(0..5)],
+            ROUTES[rand.random_range(0..7)],
+            PROTOCOLS[rand.random_range(0..4)],
         );
         Self {
             address: Address::generate(rand),
             identity: "-".into(),
-            userid: USERID[rand.gen_range(0..USERID.len())].into(),
+            userid: USERID[rand.random_range(0..USERID.len())].into(),
             date,
             request,
-            code: CODES[rand.gen_range(0..CODES.len())],
-            size: rand.gen_range(0..100_000_000),
+            code: CODES[rand.random_range(0..CODES.len())],
+            size: rand.random_range(0..100_000_000),
         }
     }
 }

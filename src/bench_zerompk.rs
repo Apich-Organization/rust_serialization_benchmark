@@ -1,5 +1,6 @@
 use crate::datasets::BorrowableData;
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
+use std::hint::black_box;
 use zerompk::{FromMessagePack, ToMessagePack};
 
 pub fn bench<T>(name: &'static str, c: &mut Criterion, data: &T)

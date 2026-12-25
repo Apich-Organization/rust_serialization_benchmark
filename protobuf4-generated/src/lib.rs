@@ -15,6 +15,9 @@ pub mod minecraft_savedata;
 #[path = "mk48/generated.rs"]
 #[cfg_attr(rustfmt, rustfmt::skip)]
 pub mod mk48;
+#[path = "telemetry/generated.rs"]
+#[cfg_attr(rustfmt, rustfmt::skip)]
+pub mod telemetry;
 
 impl From<minecraft_savedata::Vector3dView<'_>> for (f64, f64, f64) {
     fn from(value: minecraft_savedata::Vector3dView) -> Self {

@@ -24,7 +24,7 @@ use flatbuffers::{FlatBufferBuilder, WIPOffset};
 pub use mesh_capnp as cp;
 #[cfg(feature = "flatbuffers")]
 pub use mesh_fb::mesh as fb;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 #[cfg(feature = "buffa")]
 use crate::bench_buffa;
@@ -88,9 +88,9 @@ pub struct Vector3 {
 impl Generate for Vector3 {
     fn generate<R: Rng>(rand: &mut R) -> Self {
         Self {
-            x: rand.gen(),
-            y: rand.gen(),
-            z: rand.gen(),
+            x: rand.random(),
+            y: rand.random(),
+            z: rand.random(),
         }
     }
 }

@@ -1,0 +1,79 @@
+{dne}
+
+# Apich Rust 序列化基准测试
+
+[English](README.md) · [交互式基准测试平台](https://benchmark.apich.org/zh/serialization/) · [Apich Organization](https://apich.org/) · [文档中心](https://docs.apich.org/)
+
+[![Discord Server](https://img.shields.io/discord/1459399539403522074.svg?label=Discord&logo=discord&color=blue)](https://discord.gg/D5e2czMTT9)
+[![Zulip Chat](https://img.shields.io/badge/chat-on%20Zulip-5e7ce2?logo=zulip&logoColor=white)](https://apich.zulipchat.com/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+面向 Rust 序列化框架的全面、可复现基准测试套件——由 [Apich Organization](https://apich.org/) 接手并持续现代化维护，继承自 [`djkoloski/rust_serialization_benchmark`](https://github.com/djkoloski/rust_serialization_benchmark)。
+
+## 交互式基准测试网站 — [`benchmark.apich.org`](https://benchmark.apich.org/zh/)
+
+前往 [**Apich Benchmarks**](https://benchmark.apich.org/zh/serialization/)，交互式测算不同压缩算法、CPU 核数与带宽条件下的消息吞吐量（区分 CPU 与带宽瓶颈），并查看跨数据集几何平均排名与速度/体积帕累托图表。
+
+## 上游致谢与维护说明
+
+本项目在原维护者（[`djkoloski`](https://github.com/djkoloski)、[`mumbleskates`](https://github.com/mumbleskates) 与 [`finnbear`](https://github.com/finnbear)）奠定的基础上持续演进。完整致谢请参阅 [ATTRIBUTIONS.md](ATTRIBUTIONS.md)，参与开发请参阅 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)。
+
+## 快速开始
+
+```console
+cargo test -p schema -p parser -p formatter
+cargo test --test strict_roundtrip
+cargo check --benches
+cargo run --locked -p bencher
+```
+
+## 评测维度说明
+
+所有数据集均测试以下核心指标（耗时或字节数）：
+
+* **序列化（Serialize）**：将数据结构序列化写入预分配缓冲区
+* **反序列化（Deserialize）**：从缓冲区反序列化为拥有所有权的 Rust 对象
+* **借用解码（Borrow）**：反序列化为直接借用输入缓冲区切片/字符串的带生命周期 Rust 对象
+* **大小（Size）**：序列化后的线缆字节数
+* **Zlib**：经过 zlib 压缩后的字节数
+* **Zstd**：经过 zstd 压缩后的字节数
+* **Zstd 耗时（Zstd Time）**：使用 zstd 压缩序列化缓冲区的耗时（新版运行同时记录 zlib 压缩与 zstd 解压耗时）
+
+支持零拷贝（Zero-copy）的反序列化库额外测试：
+
+* **访问（Access）**：原地校验并获取根视图
+* **读取（Read）**：直接从缓冲区遍历并读取字段
+* **原位更新（Update）**：直接在缓冲区内修改字段
+
+带星号斜体数值（`*value\**`）表示特定场景变体（悬停查看详情）：
+
+* ***(populate)***：从标准 Rust 输入类型拷贝/转换为库生成的专用类型
+* ***(convert)***：反序列化后从库生成的专用类型转换回标准 Rust 输入类型
+
+## 跨数据集综合汇总（几何平均）
+
+采用 Fleming–Wallace 几何平均计算各 Crate 在所有已测数据集上的相对最优百分比（`100%` 表示在每个数据集上均为最优）。越高越好。
+
+{summary}
+
+## 最近更新时间：{date}
+
+<details><summary>运行环境信息</summary>
+
+{runtime_info}
+
+</details>
+
+{tables}{links}
+
+## 脚注
+
+\* *鼠标悬停可查看变体说明*
+
+† *不支持该反序列化能力*
+
+‡ *不支持缓冲区原位修改（`capnp` 与 `flatbuffers` 在部分其他语言中可能支持，但 Rust 实现不支持）*
+
+---
+
+[行为准则](CODE_OF_CONDUCT_zh.md) · [安全策略](SECURITY.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [致谢](ATTRIBUTIONS.md) · [MIT 许可证](LICENSE)

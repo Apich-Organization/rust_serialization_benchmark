@@ -27,7 +27,7 @@ pub use minecraft_savedata_fb::minecraft_savedata as fb;
 use minecraft_savedata_prost as pb;
 #[cfg(feature = "protobuf")]
 use minecraft_savedata_protobuf as rpb;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 #[cfg(feature = "buffa")]
 use crate::bench_buffa;
@@ -111,7 +111,7 @@ unsafe impl rkyv::traits::NoUndef for ArchivedGameType {}
 
 impl Generate for GameType {
     fn generate<R: Rng>(rand: &mut R) -> Self {
-        match rand.gen_range(0..4) {
+        match rand.random_range(0..4) {
             0 => GameType::Survival,
             1 => GameType::Creative,
             2 => GameType::Adventure,
@@ -351,9 +351,9 @@ impl Generate for Item {
             "steak",
         ];
         Self {
-            count: rng.gen(),
-            slot: rng.gen(),
-            id: IDS[rng.gen_range(0..IDS.len())].to_string(),
+            count: rng.random(),
+            slot: rng.random(),
+            id: IDS[rng.random_range(0..IDS.len())].to_string(),
         }
     }
 }
@@ -547,13 +547,13 @@ pub struct Abilities {
 impl Generate for Abilities {
     fn generate<R: Rng>(rng: &mut R) -> Self {
         Self {
-            walk_speed: rng.gen(),
-            fly_speed: rng.gen(),
-            may_fly: rng.gen_bool(0.5),
-            flying: rng.gen_bool(0.5),
-            invulnerable: rng.gen_bool(0.5),
-            may_build: rng.gen_bool(0.5),
-            instabuild: rng.gen_bool(0.5),
+            walk_speed: rng.random(),
+            fly_speed: rng.random(),
+            may_fly: rng.random_bool(0.5),
+            flying: rng.random_bool(0.5),
+            invulnerable: rng.random_bool(0.5),
+            may_build: rng.random_bool(0.5),
+            instabuild: rng.random_bool(0.5),
         }
     }
 }
@@ -898,23 +898,23 @@ impl Generate for Entity {
         ];
 
         Self {
-            id: IDS[rng.gen_range(0..IDS.len())].to_string(),
+            id: IDS[rng.random_range(0..IDS.len())].to_string(),
             pos: <(f64, f64, f64) as Generate>::generate(rng),
             motion: <(f64, f64, f64) as Generate>::generate(rng),
             rotation: <(f32, f32) as Generate>::generate(rng),
-            fall_distance: rng.gen(),
-            fire: rng.gen(),
-            air: rng.gen(),
-            on_ground: rng.gen_bool(0.5),
-            no_gravity: rng.gen_bool(0.5),
-            invulnerable: rng.gen_bool(0.5),
-            portal_cooldown: rng.gen(),
+            fall_distance: rng.random(),
+            fire: rng.random(),
+            air: rng.random(),
+            on_ground: rng.random_bool(0.5),
+            no_gravity: rng.random_bool(0.5),
+            invulnerable: rng.random_bool(0.5),
+            portal_cooldown: rng.random(),
             uuid: <[u32; 4] as Generate>::generate(rng),
             custom_name: <Option<()> as Generate>::generate(rng)
-                .map(|_| CUSTOM_NAMES[rng.gen_range(0..CUSTOM_NAMES.len())].to_string()),
-            custom_name_visible: rng.gen_bool(0.5),
-            silent: rng.gen_bool(0.5),
-            glowing: rng.gen_bool(0.5),
+                .map(|_| CUSTOM_NAMES[rng.random_range(0..CUSTOM_NAMES.len())].to_string()),
+            custom_name_visible: rng.random_bool(0.5),
+            silent: rng.random_bool(0.5),
+            glowing: rng.random_bool(0.5),
         }
     }
 }
@@ -1503,20 +1503,20 @@ impl Generate for RecipeBook {
         Self {
             recipes: generate_vec::<_, ()>(rng, 0..MAX_RECIPES)
                 .iter()
-                .map(|_| RECIPES[rng.gen_range(0..RECIPES.len())].to_string())
+                .map(|_| RECIPES[rng.random_range(0..RECIPES.len())].to_string())
                 .collect(),
             to_be_displayed: generate_vec::<_, ()>(rng, 0..MAX_DISPLAYED_RECIPES)
                 .iter()
-                .map(|_| RECIPES[rng.gen_range(0..RECIPES.len())].to_string())
+                .map(|_| RECIPES[rng.random_range(0..RECIPES.len())].to_string())
                 .collect(),
-            is_filtering_craftable: rng.gen_bool(0.5),
-            is_gui_open: rng.gen_bool(0.5),
-            is_furnace_filtering_craftable: rng.gen_bool(0.5),
-            is_furnace_gui_open: rng.gen_bool(0.5),
-            is_blasting_furnace_filtering_craftable: rng.gen_bool(0.5),
-            is_blasting_furnace_gui_open: rng.gen_bool(0.5),
-            is_smoker_filtering_craftable: rng.gen_bool(0.5),
-            is_smoker_gui_open: rng.gen_bool(0.5),
+            is_filtering_craftable: rng.random_bool(0.5),
+            is_gui_open: rng.random_bool(0.5),
+            is_furnace_filtering_craftable: rng.random_bool(0.5),
+            is_furnace_gui_open: rng.random_bool(0.5),
+            is_blasting_furnace_filtering_craftable: rng.random_bool(0.5),
+            is_blasting_furnace_gui_open: rng.random_bool(0.5),
+            is_smoker_filtering_craftable: rng.random_bool(0.5),
+            is_smoker_gui_open: rng.random_bool(0.5),
         }
     }
 }
@@ -2025,24 +2025,24 @@ impl Generate for Player {
         Self {
             game_type: GameType::generate(rng),
             previous_game_type: GameType::generate(rng),
-            score: rng.gen(),
-            dimension: DIMENSIONS[rng.gen_range(0..DIMENSIONS.len())].to_string(),
-            selected_item_slot: rng.gen(),
+            score: rng.random(),
+            dimension: DIMENSIONS[rng.random_range(0..DIMENSIONS.len())].to_string(),
+            selected_item_slot: rng.random(),
             selected_item: Item::generate(rng),
             spawn_dimension: <Option<()> as Generate>::generate(rng)
-                .map(|_| DIMENSIONS[rng.gen_range(0..DIMENSIONS.len())].to_string()),
-            spawn_x: rng.gen(),
-            spawn_y: rng.gen(),
-            spawn_z: rng.gen(),
+                .map(|_| DIMENSIONS[rng.random_range(0..DIMENSIONS.len())].to_string()),
+            spawn_x: rng.random(),
+            spawn_y: rng.random(),
+            spawn_z: rng.random(),
             spawn_forced: <Option<bool> as Generate>::generate(rng),
-            sleep_timer: rng.gen(),
-            food_exhaustion_level: rng.gen(),
-            food_saturation_level: rng.gen(),
-            food_tick_timer: rng.gen(),
-            xp_level: rng.gen(),
-            xp_p: rng.gen(),
-            xp_total: rng.gen(),
-            xp_seed: rng.gen(),
+            sleep_timer: rng.random(),
+            food_exhaustion_level: rng.random(),
+            food_saturation_level: rng.random(),
+            food_tick_timer: rng.random(),
+            xp_level: rng.random(),
+            xp_p: rng.random(),
+            xp_total: rng.random(),
+            xp_seed: rng.random(),
             inventory: generate_vec(rng, 0..MAX_ITEMS),
             ender_items: generate_vec(rng, 0..MAX_ENDER_ITEMS),
             abilities: Abilities::generate(rng),
@@ -2050,7 +2050,7 @@ impl Generate for Player {
             root_vehicle: <Option<([u32; 4], Entity)> as Generate>::generate(rng),
             shoulder_entity_left: <Option<Entity> as Generate>::generate(rng),
             shoulder_entity_right: <Option<Entity> as Generate>::generate(rng),
-            seen_credits: rng.gen_bool(0.5),
+            seen_credits: rng.random_bool(0.5),
             recipe_book: RecipeBook::generate(rng),
         }
     }

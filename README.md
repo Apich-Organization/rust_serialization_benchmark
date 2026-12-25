@@ -1,56 +1,90 @@
 <!-- AUTOMATICALLY GENERATED, DO NOT EDIT -->
-<!-- edit README.md.template instead -->
+<!-- edit tools/README.md.template or tools/README.zh-CN.md.template instead -->
 
-# Rust serialization benchmark
+# Apich Rust Serialization Benchmark
 
-The goal of these benchmarks is to provide thorough and complete benchmarks for various rust
-serialization frameworks.
+[简体中文](README.zh-CN.md) · [Interactive Benchmark Hub](https://benchmark.apich.org/serialization/) · [Apich Organization](https://apich.org/) · [Documentation](https://docs.apich.org/)
 
-## Contributing
+[![Discord Server](https://img.shields.io/discord/1459399539403522074.svg?label=Discord&logo=discord&color=blue)](https://discord.gg/D5e2czMTT9)
+[![Zulip Chat](https://img.shields.io/badge/chat-on%20Zulip-5e7ce2?logo=zulip&logoColor=white)](https://apich.zulipchat.com/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-See [`CONTRIBUTING.md`](https://github.com/djkoloski/rust_serialization_benchmark/blob/master/CONTRIBUTING.md).
+Thorough, reproducible benchmarks for Rust serialization frameworks — maintained by [Apich Organization](https://apich.org/) as an actively modernized continuation of [`djkoloski/rust_serialization_benchmark`](https://github.com/djkoloski/rust_serialization_benchmark).
 
-## Maintainers
+## Interactive Site — [`benchmark.apich.org`](https://benchmark.apich.org/)
 
-These benchmarks are maintained by a small group of volunteers. Special thanks to:
+Explore interactive throughput calculators (CPU vs. bandwidth bottlenecks across compression codecs), cross-dataset geometric mean rankings, and Pareto speed-vs-size charts on [**Apich Benchmarks**](https://benchmark.apich.org/serialization/).
 
-- [djkoloski](https://github.com/djkoloski)
-- [mumbleskates](https://github.com/mumbleskates)
-- [finnbear](https://github.com/finnbear)
+## Upstream & Maintainers
 
-## These benchmarks are a work in progress
+This fork builds upon the foundational work of the original maintainers ([`djkoloski`](https://github.com/djkoloski), [`mumbleskates`](https://github.com/mumbleskates), and [`finnbear`](https://github.com/finnbear)). See [ATTRIBUTIONS.md](ATTRIBUTIONS.md) for full credits and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
-These benchmarks are still being developed and pull requests to improve benchmarks are welcome.
+## Quickstart
 
-## [Interactive site](https://djkoloski.github.io/rust_serialization_benchmark/)
+```console
+cargo test -p schema -p parser -p formatter
+cargo test --test strict_roundtrip
+cargo check --benches
+cargo run --locked -p bencher
+```
 
-Calculate the number of messages per second that can be sent/received with various rust serialization frameworks and compression libraries.
-[Documentation](pages/README.md)
+## Measured Properties
 
-## Format
+All suites benchmark the following properties (time or size):
 
-All tests benchmark the following properties (time or size):
+* **Serialize**: serialize data into a pre-allocated buffer
+* **Deserialize**: deserialize a buffer into an owned Rust value
+* **Borrow**: deserialize a buffer into a Rust value borrowing string/slice data from the input
+* **Size**: encoded wire size in bytes
+* **Zlib**: wire size after zlib compression
+* **Zstd**: wire size after zstd compression
+* **Zstd Time**: time taken to compress the serialized buffer with zstd (alongside zlib compression and zstd decompression timings in newer runs)
 
-* **Serialize**: serialize data into a buffer
-* **Deserialize**: deserializes a buffer into a normal rust object
-* **Borrow**: deserializes a buffer into a rust object that borrows string data from the input, with lifetime
-* **Size**: the size of the buffer when serialized
-* **Zlib**: the size of the buffer after zlib compression
-* **Zstd**: the size of the buffer after zstd compression
-* **Zstd Time**: the time taken to compress the serialized buffer with zstd
+Zero-copy deserialization libraries additionally measure:
 
-Zero-copy deserialization libraries have an additional set of benchmarks:
+* **Access**: validate/access the root view in-place
+* **Read**: traverse and read fields directly from the buffer
+* **Update**: mutate fields in-place inside the buffer
 
-* **Access**: accesses a buffer as structured data
-* **Read**: runs through a buffer and reads fields out of it
-* **Update**: updates a buffer as structured data
+Italicized results followed by an asterisk (`*value\**`) indicate situational variants (hover for details):
 
-Some benchmark results may be italicized and followed by an asterisk. Mouse over these for more details on what situation was benchmarked. Some common terms for those variants:
+* ***(populate)***: converting from the standard Rust input type into the library's generated type
+* ***(convert)***: converting from the library's generated type back into the standard Rust input type
 
-* ***(populate)***: copying or converting from the "regular" input type to the type generated by the library
-* ***(convert)***: copying or converting back from the library's generated type to the "regular" input type after deserializing
+## Cross-Dataset Summary (Geometric Mean)
 
-Other footnotes are located at the bottom of the page.
+Fleming–Wallace geometric mean of relative-to-best percentages (`100%` = fastest/smallest in every dataset). Higher is better.
+
+| Crate | Datasets | GeoMean Serialize | GeoMean Deserialize | GeoMean Size | GeoMean Zstd | Overall Score |
+|---|--:|--:|--:|--:|--:|--:|
+| [bitcode 0.6.9][bitcode] | 4 | 74.03% | 89.52% | 100.00% | 100.00% | **90.23%** |
+| [wincode 0.6.3][wincode] | 4 | 86.23% | 88.49% | 67.76% | 80.85% | **80.41%** |
+| [savefile 0.20.7][savefile] | 4 | 87.12% | 81.97% | 67.76% | 80.85% | **79.09%** |
+| [serde-zap 0.1.1][serde-zap] | 4 | 79.84% | 55.93% | 87.45% | 87.14% | **76.38%** |
+| [rkyv 0.8.18][rkyv] | 4 | 63.52% | 95.45% | 64.83% | 78.21% | **74.46%** |
+| [postcard 1.2.0][postcard] | 4 | 49.11% | 53.90% | 89.48% | 87.76% | **67.52%** |
+| [nanoserde 0.2.1][nanoserde] | 4 | 48.78% | 74.54% | 67.54% | 80.78% | **66.74%** |
+| [zerompk 0.8.0][zerompk] | 4 | 49.26% | 43.65% | 74.14% | 77.63% | **59.31%** |
+| [msgpacker 0.7.2][msgpacker] | 4 | 51.77% | 36.28% | 80.04% | 81.19% | **59.11%** |
+| [borsh 1.8.1][borsh] | 4 | 25.40% | 46.16% | 78.10% | 84.89% | **52.80%** |
+| [capnp 0.28.3][capnp] | 4 | 18.62% | — | 62.86% | 68.47% | **43.12%** |
+| [minicbor 2.3.1][minicbor] | 4 | 26.64% | 22.56% | 71.77% | 75.97% | **42.55%** |
+| [bilrost 0.1016.3][bilrost] | 4 | 20.60% | 26.82% | 69.41% | 74.86% | **41.16%** |
+| [flatbuffers 25.12.19][flatbuffers] | 4 | 16.18% | — | 54.59% | 68.72% | **39.30%** |
+| [buffa 0.9.2][buffa] | 4 | 13.05% | 23.80% | 62.89% | 70.42% | **34.25%** |
+| [prost 0.14.6][prost] | 4 | 12.93% | 22.72% | 62.89% | 70.42% | **33.77%** |
+| [bin-proto 1.1.0][bin-proto] | 4 | 8.14% | 24.72% | 67.76% | 80.85% | **32.41%** |
+| [rmp-serde 1.3.1][rmp-serde] | 4 | 7.58% | 24.11% | 73.03% | 76.99% | **31.84%** |
+| [protobuf 3.7.2][protobuf] | 4 | 9.87% | 15.24% | 62.89% | 70.42% | **28.57%** |
+| [cbor4ii 1.2.5][cbor4ii] | 4 | 19.48% | 11.49% | 32.31% | 66.63% | **26.34%** |
+| [protobuf 4.36.2-release][protobuf4] | 4 | 4.74% | 18.86% | 62.89% | 70.42% | **25.08%** |
+| [flexon 0.4.9][flexon] | 4 | 3.87% | 12.40% | 20.72% | 53.92% | **15.21%** |
+| [ciborium 0.2.2][ciborium] | 4 | 3.42% | 5.96% | 32.31% | 66.62% | **14.48%** |
+| [simd-json 0.19.0][simd-json] | 4 | 4.24% | 7.27% | 20.72% | 53.92% | **13.62%** |
+| [serde_json 1.0.154][serde_json] | 4 | 2.76% | 7.26% | 20.72% | 53.92% | **12.23%** |
+| [flexbuffers 25.12.19][flexbuffers] | 4 | 1.52% | 7.90% | 25.67% | 33.79% | **10.10%** |
+| [ron 0.12.3][ron] | 4 | 1.18% | 1.75% | 23.33% | 55.85% | **7.20%** |
+
 
 ## Last updated: 2026-12-08 00:57:38
 
@@ -516,10 +550,14 @@ Relative to best. Higher is better.
 [zerompk]: https://crates.io/crates/zerompk/0.8.0
 
 
-## Footnotes:
+## Footnotes
 
 \* *mouse over for situational details*
 
 † *this deserialization capability is not supported*
 
-‡ *buffer mutation is not supported (`capnp` and `flatbuffers` may but not for rust)*
+‡ *buffer mutation is not supported (`capnp` and `flatbuffers` may support it in other languages, not Rust)*
+
+---
+
+[Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Attributions](ATTRIBUTIONS.md) · [MIT License](LICENSE)

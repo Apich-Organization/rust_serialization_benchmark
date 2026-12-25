@@ -10,6 +10,9 @@ on:
       - 'benches/**'
       - 'src/**'
 
+permissions:
+  contents: write
+
 env:
   CI: true
 
@@ -41,13 +44,19 @@ jobs:
         uses: baptiste0928/cargo-install@v3
         with:
           crate: trunk
-          version: '0.20'
+          version: '0.21'
+
+      - name: Verify tools and round-trip tests
+        if: "!contains(github.event.head_commit.message, '[no-bench]')"
+        shell: bash
+        run: |
+          cargo test --locked -p schema -p parser -p formatter
+          cargo test --locked --test strict_roundtrip
 
       - name: bench
         if: "!contains(github.event.head_commit.message, '[no-bench]')"
         shell: bash
         run: |
-
           lscpu
           rustc --version --verbose
 
@@ -57,10 +66,21 @@ jobs:
           cargo run --locked -p bencher
 
           git add -A benchmark_results
-          git add README.md
+          git add README.md README.zh-CN.md
           git commit -m "[gh-actions] Update benchmarks"
 
+      - name: Upload benchmark artifacts
+        if: "!contains(github.event.head_commit.message, '[no-bench]')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: |
+            benchmark_results/*.json
+            benchmark_results/*.log
+          retention-days: 90
+
       - name: Push changes
+        if: "!contains(github.event.head_commit.message, '[no-bench]')"
         uses: ad-m/github-push-action@master
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -68,7 +88,7 @@ jobs:
 
       - name: Build Pages
         shell: bash
-        run: cd pages && trunk --config Trunk.prod.toml build --release --filehash=false && cd ..
+        run: ./pages/scripts/build.sh
 
       - name: Deploy Pages
         uses: peaceiris/actions-gh-pages@v4

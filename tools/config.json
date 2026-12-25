@@ -2,20 +2,44 @@
     "suites": {
         "log": {
             "description": "This data set is composed of HTTP request logs that are small and contain many strings.",
-            "borrowable": true
+            "description_zh": "该数据集由大量短小、包含密集字符串的 HTTP 请求日志构成。",
+            "borrowable": true,
+            "message_count": 10000,
+            "message_unit": "logs",
+            "message_unit_zh": "条日志"
         },
         "mesh": {
-            "description": "This data set is a single mesh. The mesh contains an array of triangles, each of which has three vertices and a normal vector."
+            "description": "This data set is a single mesh. The mesh contains an array of triangles, each of which has three vertices and a normal vector.",
+            "description_zh": "该数据集为单个三维网格（Mesh），包含大量三角形数组，每个三角形含三个顶点与一个法向量。",
+            "message_count": 1,
+            "message_unit": "meshes",
+            "message_unit_zh": "个网格"
         },
         "minecraft_savedata": {
             "description": "This data set is composed of Minecraft player saves that contain highly structured data.",
-            "borrowable": true
+            "description_zh": "该数据集由高度结构化的 Minecraft 玩家存档数据构成。",
+            "borrowable": true,
+            "message_count": 500,
+            "message_unit": "saves",
+            "message_unit_zh": "份存档"
         },
         "mk48": {
-            "description": "This data set is composed of mk48.io game updates that contain data with many exploitable patterns and invariants."
+            "description": "This data set is composed of mk48.io game updates that contain data with many exploitable patterns and invariants.",
+            "description_zh": "该数据集由包含大量可利用模式与不变量的 mk48.io 游戏状态更新构成。",
+            "message_count": 1000,
+            "message_unit": "updates",
+            "message_unit_zh": "次更新"
+        },
+        "telemetry": {
+            "description": "This strict synthetic observability batch stresses multi-byte UTF-8 and escape-heavy strings, raw binary blobs, worst-case 64-bit signed/high-bit varints, high-precision floats, sparse options, enums, and nested tag/span collections.",
+            "description_zh": "严格合成的可观测性遥测批次，重点压测多字节 UTF-8 与转义密集字符串、原始二进制块、最坏情况 64 位有符号/高位 varint、高精度浮点数、稀疏 Option、枚举与嵌套标签/Span 集合。",
+            "borrowable": true,
+            "message_count": 500,
+            "message_unit": "records",
+            "message_unit_zh": "条遥测记录"
         }
     },
-    "do_not_edit_message": "<!-- AUTOMATICALLY GENERATED, DO NOT EDIT -->\n<!-- edit README.md.template instead -->",
+    "do_not_edit_message": "<!-- AUTOMATICALLY GENERATED, DO NOT EDIT -->\n<!-- edit tools/README.md.template or tools/README.zh-CN.md.template instead -->",
     "crate_matching": {
         "protobuf": {
             "crate_name": "protobuf",

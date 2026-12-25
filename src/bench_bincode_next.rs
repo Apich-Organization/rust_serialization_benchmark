@@ -3,7 +3,8 @@ use bincode_next::{
     config::{self, Config, FingerprintDisabled},
     BorrowDecode, Decode, Encode,
 };
-use criterion::{black_box, measurement::WallTime, BenchmarkGroup, Criterion};
+use criterion::{measurement::WallTime, BenchmarkGroup, Criterion};
+use std::hint::black_box;
 
 const BUFFER_LEN: usize = 16_000_000;
 

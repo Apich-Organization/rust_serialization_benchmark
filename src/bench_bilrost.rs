@@ -2,7 +2,8 @@ use crate::datasets::BorrowableData;
 use bilrost::buf::ReverseBuffer;
 use bilrost::bytes::BufMut;
 use bilrost::{BorrowedMessage, Message, OwnedMessage};
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
+use std::hint::black_box;
 
 pub fn bench<T>(name: &'static str, c: &mut Criterion, data: &T)
 where

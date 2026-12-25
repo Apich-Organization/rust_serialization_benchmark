@@ -27,7 +27,7 @@ pub use mk48_fb::mk_48 as fb;
 use mk48_prost as pb;
 #[cfg(feature = "protobuf")]
 use mk48_protobuf as rpb;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 #[cfg(feature = "buffa")]
 use crate::bench_buffa;
@@ -200,9 +200,9 @@ impl Generate for EntityType {
 
         // TODO put in lazy_static or similar.
         let index =
-            rand::distributions::WeightedIndex::new(ENTITY_TYPES.map(EntityType::frequency))
+            rand::distr::weighted::WeightedIndex::new(ENTITY_TYPES.map(EntityType::frequency))
                 .unwrap();
-        ENTITY_TYPES[rng.sample(index)]
+        ENTITY_TYPES[rng.sample(&index)]
     }
 }
 
@@ -394,12 +394,12 @@ impl From<proto4::mk48::EntityType> for EntityType {
 }
 
 fn generate_submerge(rng: &mut impl Rng, entity_type: EntityType) -> bool {
-    entity_type.is_sub() && rng.gen_bool(0.9)
+    entity_type.is_sub() && rng.random_bool(0.9)
 }
 
 fn generate_altitude(rng: &mut impl Rng, entity_type: EntityType) -> i8 {
     if generate_submerge(rng, entity_type) {
-        rng.gen_range(-120..-35)
+        rng.random_range(-120..-35)
     } else {
         0
     }
@@ -410,10 +410,10 @@ fn generate_velocity(rng: &mut impl Rng) -> i16 {
     const MAX_SPEED: i16 = 900;
     const REVERSE_SLOW: i16 = 4;
 
-    match rng.gen_range(0..100) {
-        0..=79 => rng.gen_range(MIN_SPEED..MAX_SPEED),
+    match rng.random_range(0..100) {
+        0..=79 => rng.random_range(MIN_SPEED..MAX_SPEED),
         80..=89 => 0,
-        90..=100 => rng.gen_range((-MAX_SPEED / REVERSE_SLOW)..(-MIN_SPEED / REVERSE_SLOW)),
+        90..=100 => rng.random_range((-MAX_SPEED / REVERSE_SLOW)..(-MIN_SPEED / REVERSE_SLOW)),
         _ => unreachable!(),
     }
 }
@@ -471,8 +471,11 @@ impl Transform {
         const RANGE: f32 = 750.0;
         Self {
             altitude: generate_altitude(rng, entity_type),
-            angle: rng.gen(),
-            position: (rng.gen_range(-RANGE..RANGE), rng.gen_range(-RANGE..RANGE)),
+            angle: rng.random(),
+            position: (
+                rng.random_range(-RANGE..RANGE),
+                rng.random_range(-RANGE..RANGE),
+            ),
             velocity: generate_velocity(rng),
         }
     }
@@ -697,7 +700,7 @@ pub struct Guidance {
 impl Guidance {
     fn generate<R: Rng>(rng: &mut R, entity_type: EntityType) -> Self {
         Self {
-            angle: rng.gen(),
+            angle: rng.random(),
             submerge: generate_submerge(rng, entity_type),
             velocity: generate_velocity(rng),
         }
@@ -883,35 +886,35 @@ impl Contact {
     fn generate<R: Rng>(rng: &mut R, player_count: u16) -> Self {
         let entity_count = player_count as u32 * 20;
         let entity_type = Generate::generate(rng);
-        let is_visible = rng.gen_bool(0.7);
+        let is_visible = rng.random_bool(0.7);
 
         Self {
-            damage: if is_visible && rng.gen_bool(0.6) {
+            damage: if is_visible && rng.random_bool(0.6) {
                 0
             } else {
-                rng.gen_range(0..200)
+                rng.random_range(0..200)
             },
-            entity_id: rng.gen_range(0..entity_count),
+            entity_id: rng.random_range(0..entity_count),
             entity_type: is_visible.then_some(entity_type),
             guidance: Guidance::generate(rng, entity_type),
-            player_id: is_visible.then(|| rng.gen_range(0..player_count)),
+            player_id: is_visible.then(|| rng.random_range(0..player_count)),
             reloads: if is_visible {
-                let p = rng.gen_range(0.0..1.0);
+                let p = rng.random_range(0.0..1.0);
                 (0..entity_type.weapon_count())
-                    .map(|_| rng.gen_bool(p))
+                    .map(|_| rng.random_bool(p))
                     .collect()
             } else {
                 Default::default()
             },
             transform: Transform::generate(rng, entity_type),
             turret_angles: if is_visible {
-                let base_angle: u16 = rng.gen();
+                let base_angle: u16 = rng.random();
                 (0..entity_type.turret_count())
                     .map(|_| {
-                        if rng.gen_bool(0.75) {
-                            (base_angle as i16).wrapping_add(rng.gen_range(-200..200)) as u16
+                        if rng.random_bool(0.75) {
+                            (base_angle as i16).wrapping_add(rng.random_range(-200..200)) as u16
                         } else {
-                            rng.gen()
+                            rng.random()
                         }
                     })
                     .collect()
@@ -1224,12 +1227,12 @@ pub struct TerrainUpdate {
 
 impl TerrainUpdate {
     fn generate<R: Rng>(rng: &mut R, radius: i8) -> Self {
-        let is_new = rng.gen_bool(0.02);
+        let is_new = rng.random_bool(0.02);
 
         Self {
             chunk_id: (
-                rng.gen_range(-radius..radius),
-                rng.gen_range(-radius..radius),
+                rng.random_range(-radius..radius),
+                rng.random_range(-radius..radius),
             ),
             data: generate_vec(rng, if is_new { 900..1100 } else { 3..9 }),
         }
@@ -1454,17 +1457,17 @@ pub struct Update {
 
 impl Generate for Update {
     fn generate<R: Rng>(rng: &mut R) -> Self {
-        let player_count = rng.gen_range(200..400) as u16;
-        let world_radius = (player_count as f32 * 15000.0).sqrt() + rng.gen_range(-50.0..50.0);
+        let player_count = rng.random_range(200..400) as u16;
+        let world_radius = (player_count as f32 * 15000.0).sqrt() + rng.random_range(-50.0..50.0);
         let terrain_radius = (world_radius / 1600.0).ceil() as i8;
 
         Self {
-            contacts: (0..rng.gen_range(20..40))
+            contacts: (0..rng.random_range(20..40))
                 .map(|_| Contact::generate(rng, player_count))
                 .collect(),
-            score: (rng.gen::<f32>().powi(4) * 5000.0) as u32 + rng.gen_range(0..50),
+            score: (rng.random::<f32>().powi(4) * 5000.0) as u32 + rng.random_range(0..50),
             world_radius,
-            terrain_updates: (0..rng.gen_range(3..10))
+            terrain_updates: (0..rng.random_range(3..10))
                 .map(|_| TerrainUpdate::generate(rng, terrain_radius))
                 .collect(),
         }

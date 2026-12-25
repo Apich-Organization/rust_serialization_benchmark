@@ -1,5 +1,6 @@
 use capnp::{message::ScratchSpaceHeapAllocator, serialize::read_message_from_flat_slice};
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
+use std::hint::black_box;
 
 pub trait Serialize<'a> {
     type Reader: capnp::traits::FromPointerReader<'a>;

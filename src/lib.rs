@@ -58,7 +58,7 @@ pub mod datasets;
 
 use core::{mem, ops};
 
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 pub trait Generate {
     fn generate<R: Rng>(rng: &mut R) -> Self;
@@ -70,7 +70,7 @@ impl Generate for () {
 
 impl Generate for bool {
     fn generate<R: Rng>(rng: &mut R) -> Self {
-        rng.gen_bool(0.5)
+        rng.random_bool(0.5)
     }
 }
 
@@ -78,7 +78,7 @@ macro_rules! impl_generate {
     ($ty:ty) => {
         impl Generate for $ty {
             fn generate<R: Rng>(rng: &mut R) -> Self {
-                rng.gen()
+                rng.random()
             }
         }
     };
@@ -89,13 +89,21 @@ impl_generate!(u16);
 impl_generate!(u32);
 impl_generate!(u64);
 impl_generate!(u128);
-impl_generate!(usize);
+impl Generate for usize {
+    fn generate<R: Rng>(rng: &mut R) -> Self {
+        rng.random::<u64>() as usize
+    }
+}
 impl_generate!(i8);
 impl_generate!(i16);
 impl_generate!(i32);
 impl_generate!(i64);
 impl_generate!(i128);
-impl_generate!(isize);
+impl Generate for isize {
+    fn generate<R: Rng>(rng: &mut R) -> Self {
+        rng.random::<i64>() as isize
+    }
+}
 impl_generate!(f32);
 impl_generate!(f64);
 
@@ -129,7 +137,7 @@ impl<T: Generate, const N: usize> Generate for [T; N] {
 
 impl<T: Generate> Generate for Option<T> {
     fn generate<R: Rng>(rng: &mut R) -> Self {
-        if rng.gen_bool(0.5) {
+        if rng.random_bool(0.5) {
             Some(T::generate(rng))
         } else {
             None
@@ -138,7 +146,7 @@ impl<T: Generate> Generate for Option<T> {
 }
 
 pub fn generate_vec<R: Rng, T: Generate>(rng: &mut R, range: ops::Range<usize>) -> Vec<T> {
-    let len = rng.gen_range(range);
+    let len = rng.random_range(range);
     let mut result = Vec::with_capacity(len);
     for _ in 0..len {
         result.push(T::generate(rng));
@@ -163,13 +171,30 @@ fn bench_size_inner(name: &str, lib: &str, variant: Option<&str>, bytes: &[u8]) 
     #[cfg(feature = "measure-compression")]
     {
         println!("{}/{}/zlib{} {}", name, lib, suffix, zlib_size(bytes));
-        println!("{}/{}/zstd{} {}", name, lib, suffix, zstd_size(bytes));
+        println!(
+            "{}/{}/zlib_time{} {}",
+            name,
+            lib,
+            suffix,
+            bench_compression(|| zlib_size(bytes))
+        );
+        let zstd_compressed = zstd::stream::encode_all(bytes, 0).unwrap();
+        println!("{}/{}/zstd{} {}", name, lib, suffix, zstd_compressed.len());
         println!(
             "{}/{}/zstd_time{} {}",
             name,
             lib,
             suffix,
             bench_compression(|| zstd_size(bytes))
+        );
+        println!(
+            "{}/{}/zstd_decompress_time{} {}",
+            name,
+            lib,
+            suffix,
+            bench_compression(|| zstd::stream::decode_all(zstd_compressed.as_slice())
+                .unwrap()
+                .len())
         );
     }
     #[cfg(feature = "output-encoded-data")]

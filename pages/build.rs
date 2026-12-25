@@ -5,8 +5,9 @@ use std::str::FromStr;
 fn main() {
     let path = "../benchmark_results";
     println!("cargo:rerun-if-changed={path}");
+    println!("cargo:rerun-if-changed=../tools/config.json");
 
-    let (_, from) = fs::read_dir(path)
+    let (latest_time, from) = fs::read_dir(path)
         .unwrap()
         .filter_map(|path| {
             let path = path.unwrap().path();
@@ -16,8 +17,23 @@ fn main() {
         .max_by_key(|(time, _)| *time)
         .expect("no benchmark results found");
 
-    let to = Path::new("src/latest.json");
-    fs::copy(&from, to).unwrap();
+    fs::copy(&from, Path::new("src/latest.json")).unwrap();
+    fs::copy(
+        Path::new("../tools/config.json"),
+        Path::new("src/config.json"),
+    )
+    .unwrap();
+
+    let timestamp = format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC",
+        latest_time.year,
+        latest_time.month,
+        latest_time.day,
+        latest_time.hour,
+        latest_time.minute,
+        latest_time.second
+    );
+    fs::write(Path::new("src/latest_date.txt"), timestamp).unwrap();
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd)]

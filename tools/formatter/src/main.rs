@@ -6,9 +6,16 @@ use std::{
     path::PathBuf,
 };
 
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 
-use schema::{Bench, Config, Dataset, FeatureName, Features, Results, Values};
+use schema::{stats, Bench, Config, Dataset, FeatureName, Features, Results, Values};
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, ValueEnum)]
+enum Lang {
+    En,
+    #[value(name = "zh-CN")]
+    ZhCn,
+}
 
 #[derive(Parser, Debug)]
 #[command(name = "formatter")]
@@ -21,6 +28,8 @@ struct Args {
     template: PathBuf,
     #[arg(short, long)]
     date: String,
+    #[arg(long, value_enum, default_value_t = Lang::En)]
+    lang: Lang,
     #[arg(short, long)]
     output: PathBuf,
 }
@@ -36,7 +45,7 @@ fn main() {
 
     fs::write(
         args.output,
-        format(&results, &config, &template, &args.date).unwrap(),
+        format(&results, &config, &template, &args.date, args.lang).unwrap(),
     )
     .unwrap();
 }
@@ -58,7 +67,8 @@ impl Display for Nanos {
         } else {
             (self.0, "ns")
         };
-        write!(f, "{value:.*} {suffix}", 4 - value.log10().floor() as usize)
+        let precision = 4usize.saturating_sub(value.log10().floor().max(0.0) as usize);
+        write!(f, "{value:.precision$} {suffix}")
     }
 }
 
@@ -124,7 +134,7 @@ fn write_crate_row(
 }
 
 pub fn capitalize(s: &str) -> String {
-    s.split("_")
+    s.split('_')
         .map(|s| {
             let mut c = s.chars();
             match c.next() {
@@ -136,16 +146,40 @@ pub fn capitalize(s: &str) -> String {
         .join(" ")
 }
 
+fn column_label(col: &str, lang: Lang) -> Cow<'static, str> {
+    match lang {
+        Lang::En => Cow::Owned(capitalize(col)),
+        Lang::ZhCn => Cow::Borrowed(match col {
+            "serialize" => "序列化",
+            "deserialize" => "反序列化",
+            "borrow" => "借用解码",
+            "size" => "大小",
+            "zlib" => "Zlib",
+            "zstd" => "Zstd",
+            "zstd_time" => "Zstd 耗时",
+            "access" => "访问",
+            "read" => "读取",
+            "update" => "原位更新",
+            _ => return Cow::Owned(capitalize(col)),
+        }),
+    }
+}
+
 fn build_tables(
     features: &Features,
     dataset: &Dataset,
     config: &Config,
     columns: &[&str],
     placeholder: &str,
+    lang: Lang,
 ) -> Result<Tables, fmt::Error> {
-    let mut header = "| Crate |".to_string();
+    let crate_col = match lang {
+        Lang::En => "Crate",
+        Lang::ZhCn => "Crate 库",
+    };
+    let mut header = format!("| {crate_col} |");
     for column in columns {
-        write!(&mut header, " {} |", capitalize(column))?;
+        write!(&mut header, " {} |", column_label(column, lang))?;
     }
     write!(&mut header, "\n|---|")?;
     for _ in columns {
@@ -206,11 +240,56 @@ fn build_tables(
     })
 }
 
+fn format_summary(results: &Results, lang: Lang) -> Result<String, fmt::Error> {
+    let summary = stats::compute_cross_dataset_summary(results);
+    let mut out = String::new();
+
+    match lang {
+        Lang::En => {
+            writeln!(
+                &mut out,
+                "| Crate | Datasets | GeoMean Serialize | GeoMean Deserialize | GeoMean Size | GeoMean Zstd | Overall Score |"
+            )?;
+        }
+        Lang::ZhCn => {
+            writeln!(
+                &mut out,
+                "| Crate 库 | 覆盖数据集 | 几何平均序列化 | 几何平均反序列化 | 几何平均体积 | 几何平均 Zstd | 综合得分 |"
+            )?;
+        }
+    }
+    writeln!(&mut out, "|---|--:|--:|--:|--:|--:|--:|")?;
+
+    let fmt_opt = |v: Option<f64>| -> String {
+        v.map(|x| format!("{x:.2}%"))
+            .unwrap_or_else(|| "—".to_string())
+    };
+
+    for row in summary {
+        writeln!(
+            &mut out,
+            "| [{pkg} {ver}][{feat}] | {ds} | {ser} | {de} | {sz} | {zstd} | **{overall:.2}%** |",
+            pkg = row.crate_name,
+            ver = row.version,
+            feat = row.feature,
+            ds = row.datasets_covered,
+            ser = fmt_opt(row.serialize_pct),
+            de = fmt_opt(row.deserialize_pct),
+            sz = fmt_opt(row.size_pct),
+            zstd = fmt_opt(row.zstd_pct),
+            overall = row.overall_pct,
+        )?;
+    }
+
+    Ok(out)
+}
+
 fn format(
     results: &Results,
     config: &Config,
     template: &str,
     date: &str,
+    lang: Lang,
 ) -> Result<String, fmt::Error> {
     const ALL_SER_DE_COLS: &[&str] = &[
         "serialize",
@@ -223,9 +302,14 @@ fn format(
     ];
     const ZCD_COLS: &[&str] = &["access", "read", "update"];
 
+    let (rustc_heading, cpu_heading) = match lang {
+        Lang::En => ("### `rustc` version", "### CPU info"),
+        Lang::ZhCn => ("### `rustc` 版本", "### CPU 信息"),
+    };
+
     let mut runtime_info = format!(
         "\
-        ### `rustc` version\n\
+        {rustc_heading}\n\
         \n\
         ```\n\
         {rustc_info_trimmed}\n\
@@ -237,7 +321,7 @@ fn format(
             &mut runtime_info,
             "\n\
             \n\
-            ### CPU info\n\
+            {cpu_heading}\n\
             \n\
             ```\n\
             {cpu_info_trimmed}\n\
@@ -258,8 +342,41 @@ fn format(
         {
             ser_de_cols.to_mut().retain(|&col| col != "borrow");
         }
-        let serde_tables = build_tables(&results.features, dataset, config, &ser_de_cols, "†")?;
-        let zcd_tables = build_tables(&results.features, dataset, config, ZCD_COLS, "‡")?;
+        let serde_tables =
+            build_tables(&results.features, dataset, config, &ser_de_cols, "†", lang)?;
+        let zcd_tables = build_tables(&results.features, dataset, config, ZCD_COLS, "‡", lang)?;
+
+        let dataset_description = config
+            .suites
+            .get(dataset_name)
+            .map(|suite| match lang {
+                Lang::En => suite.description.as_str(),
+                Lang::ZhCn => suite
+                    .description_zh
+                    .as_deref()
+                    .unwrap_or(suite.description.as_str()),
+            })
+            .unwrap_or("Missing dataset description");
+
+        let (raw_heading, raw_note, serde_heading, zcd_heading, comp_heading, comp_note) =
+            match lang {
+                Lang::En => (
+                    "### Raw data",
+                    "For operations, time per iteration; for size, bytes. Lower is better.",
+                    "#### Serialize / deserialize speed and size",
+                    "#### Zero-copy deserialization speed",
+                    "### Comparison",
+                    "Relative to best. Higher is better.",
+                ),
+                Lang::ZhCn => (
+                    "### 原始数据",
+                    "操作耗时为单次迭代时间；体积单位为字节（bytes）。越低越好。",
+                    "#### 序列化 / 反序列化速度与体积",
+                    "#### 零拷贝反序列化速度",
+                    "### 相对对比",
+                    "相对于该项最优值的百分比。越高越好。",
+                ),
+            };
 
         write!(
             &mut tables,
@@ -268,36 +385,31 @@ fn format(
             \n\
             {dataset_description}\n\
             \n\
-            ### Raw data\n\
+            {raw_heading}\n\
             \n\
-            For operations, time per iteration; for size, bytes. Lower is better.\n\
+            {raw_note}\n\
             \n\
-            #### Serialize / deserialize speed and size\n\
+            {serde_heading}\n\
             \n\
             {ser_de_header}\n\
             {ser_de_data}\n\
-            #### Zero-copy deserialization speed\n\
+            {zcd_heading}\n\
             \n\
             {zcd_header}\n\
             {zcd_data}\n\
-            ### Comparison\n\
+            {comp_heading}\n\
             \n\
-            Relative to best. Higher is better.\n\
+            {comp_note}\n\
             \n\
-            #### Serialize / deserialize speed and size\n\
+            {serde_heading}\n\
             \n\
             {ser_de_header}\n\
             {ser_de_comparison}\n\
-            #### Zero-copy deserialization speed\n\
+            {zcd_heading}\n\
             \n\
             {zcd_header}\n\
             {zcd_comparison}\n\
             ",
-            dataset_description = config
-                .suites
-                .get(dataset_name)
-                .map(|suite| suite.description.as_str())
-                .unwrap_or("Missing dataset description"),
             ser_de_header = serde_tables.header,
             ser_de_data = serde_tables.data,
             ser_de_comparison = serde_tables.comparison,
@@ -306,6 +418,8 @@ fn format(
             zcd_comparison = zcd_tables.comparison,
         )?;
     }
+
+    let summary = format_summary(results, lang)?;
 
     let mut links = String::new();
     let features = results
@@ -325,6 +439,29 @@ fn format(
         .replace("{dne}", &config.do_not_edit_message)
         .replace("{date}", date)
         .replace("{runtime_info}", &runtime_info)
+        .replace("{summary}", &summary)
         .replace("{tables}", &tables)
         .replace("{links}", &links))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn test_format_en_and_zh_on_latest_json() {
+        let config = Config::read(Path::new("../config.json"));
+        let results: Results = serde_json::from_str(
+            &fs::read_to_string("../../benchmark_results/2026-12-08_00-57-38.json").unwrap(),
+        )
+        .unwrap();
+        let tpl = "{dne}\n{date}\n{summary}\n{runtime_info}\n{tables}\n{links}";
+        let en = format(&results, &config, tpl, "2026-12-08 00:57:38", Lang::En).unwrap();
+        let zh = format(&results, &config, tpl, "2026-12-08 00:57:38", Lang::ZhCn).unwrap();
+        assert!(en.contains("GeoMean Serialize"));
+        assert!(zh.contains("几何平均序列化"));
+        assert!(en.contains("## `log`"));
+        assert!(zh.contains("### 原始数据"));
+    }
 }

@@ -1,5 +1,8 @@
 Cargo.lock
 /target
 /dist
+/build
 .idea
 src/latest.json
+src/config.json
+src/latest_date.txt

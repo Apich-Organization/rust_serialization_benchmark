@@ -1,5 +1,6 @@
 use buffa::{HasMessageView, Message, MessageView};
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
+use std::hint::black_box;
 
 pub trait Serialize: Sized {
     type Message: Default + Into<Self> + Message;

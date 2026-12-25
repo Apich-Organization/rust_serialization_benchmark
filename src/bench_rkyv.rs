@@ -1,6 +1,6 @@
 use core::mem::take;
 
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
 use rkyv::{
     access, access_unchecked, access_unchecked_mut,
     api::high::{to_bytes_in, HighDeserializer, HighSerializer, HighValidator},
@@ -12,6 +12,7 @@ use rkyv::{
     util::AlignedVec,
     Archive, Deserialize, Serialize,
 };
+use std::hint::black_box;
 
 pub type BenchSerializer<'a> = HighSerializer<AlignedVec, ArenaHandle<'a>, Failure>;
 pub type BenchDeserializer = HighDeserializer<Failure>;

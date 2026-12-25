@@ -1,7 +1,8 @@
 use core::slice;
 use std::mem::MaybeUninit;
 
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
+use std::hint::black_box;
 use wincode::{config::DefaultConfig, SchemaRead, SchemaWrite};
 
 use crate::datasets::BorrowableData;

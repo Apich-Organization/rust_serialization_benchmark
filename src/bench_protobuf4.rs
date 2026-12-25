@@ -1,5 +1,6 @@
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
 use protobuf4::{AsView, Parse, Serialize as _};
+use std::hint::black_box;
 
 pub trait Serialize: Sized {
     type Message: Default + protobuf4::Message;

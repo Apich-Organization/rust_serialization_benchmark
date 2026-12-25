@@ -126,8 +126,18 @@ fn main() -> eyre::Result<()> {
     parser.arg("--cpu-info").arg(&cpu_info_path);
     parser.status()?.exit_ok("parser")?;
 
-    let mut template_path = PathBuf::from("tools");
-    template_path.push("README.md.template");
+    let date_str = format!(
+        "{yr}-{mon:02}-{day:02} {hr:02}:{min:02}:{sec:02}",
+        yr = now.year(),
+        mon = now.month() as usize,
+        day = now.day(),
+        hr = now.hour(),
+        min = now.minute(),
+        sec = now.second(),
+    );
+
+    let mut template_en = PathBuf::from("tools");
+    template_en.push("README.md.template");
 
     Command::new("cargo")
         .args(["run", "--locked", "-p", "formatter", "--"])
@@ -135,23 +145,33 @@ fn main() -> eyre::Result<()> {
         .arg("--config")
         .arg(&config_path)
         .arg("--template")
-        .arg(&template_path)
-        .args([
-            "--date",
-            &format!(
-                "{yr}-{mon:02}-{day:02} {hr:02}:{min:02}:{sec:02}",
-                yr = now.year(),
-                mon = now.month() as usize,
-                day = now.day(),
-                hr = now.hour(),
-                min = now.minute(),
-                sec = now.second(),
-            ),
-            "--output",
-            "README.md",
-        ])
+        .arg(&template_en)
+        .args(["--lang", "en", "--date", &date_str, "--output", "README.md"])
         .status()?
-        .exit_ok("formatter")?;
+        .exit_ok("formatter (en)")?;
+
+    let mut template_zh = PathBuf::from("tools");
+    template_zh.push("README.zh-CN.md.template");
+
+    if template_zh.exists() {
+        Command::new("cargo")
+            .args(["run", "--locked", "-p", "formatter", "--"])
+            .arg(&json_path)
+            .arg("--config")
+            .arg(&config_path)
+            .arg("--template")
+            .arg(&template_zh)
+            .args([
+                "--lang",
+                "zh-CN",
+                "--date",
+                &date_str,
+                "--output",
+                "README.zh-CN.md",
+            ])
+            .status()?
+            .exit_ok("formatter (zh-CN)")?;
+    }
 
     Ok(())
 }

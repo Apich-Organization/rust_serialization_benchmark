@@ -1,6 +1,7 @@
-use criterion::{black_box, BatchSize, Criterion};
+use criterion::{BatchSize, Criterion};
 use simd_json::Buffers;
 use simd_json_derive::{Deserialize, Serialize};
+use std::hint::black_box;
 
 pub fn bench<T>(name: &'static str, c: &mut Criterion, data: &T)
 where

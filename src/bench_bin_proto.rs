@@ -1,5 +1,6 @@
 use bin_proto::{BitDecode, BitDecodeExt, BitEncode, BitEncodeExt, LittleEndian};
-use criterion::{black_box, Criterion};
+use criterion::Criterion;
+use std::hint::black_box;
 
 type Endianness = LittleEndian;
 
