@@ -88,7 +88,7 @@ jobs:
 
       - name: Build Pages
         shell: bash
-        run: ./pages/scripts/build.sh
+        run: bash ./pages/scripts/build.sh
 
       - name: Deploy Pages
         uses: peaceiris/actions-gh-pages@v4
