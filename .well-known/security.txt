@@ -1,0 +1,5 @@
+Contact: mailto:security@apich.org
+Expires: 2027-11-01T00:00:00.000Z
+Encryption: https://benchmark.apich.org/assets/security-pgp.asc
+Preferred-Languages: en, zh
+Canonical: https://benchmark.apich.org/.well-known/security.txt

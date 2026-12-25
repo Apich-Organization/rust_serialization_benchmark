@@ -1,0 +1,32 @@
+# Apich Benchmarks — https://benchmark.apich.org
+# All benchmark data is public and may be indexed, quoted, and summarised.
+# Agent index: https://benchmark.apich.org/llms.txt
+
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://benchmark.apich.org/sitemap.xml

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://benchmark.apich.org/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/"/>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/serialization/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/serialization/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/serialization/"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/datasets/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/datasets/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/datasets/"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/methodology/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/methodology/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/methodology/"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/zh/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/"/>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/zh/serialization/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/serialization/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/serialization/"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/zh/datasets/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/datasets/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/datasets/"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://benchmark.apich.org/zh/methodology/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://benchmark.apich.org/methodology/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://benchmark.apich.org/zh/methodology/"/>
+    <priority>0.7</priority>
+  </url>
+</urlset>

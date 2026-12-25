@@ -1,0 +1,14 @@
+# Apich Benchmarks
+
+> Reproducible Rust serialization benchmarks and throughput calculators by Apich Organization — comparing 28+ crates across speed, wire size, compression, and zero-copy access.
+
+## Start here
+
+- [Hub (EN)](https://benchmark.apich.org/): benchmark observatory overview.
+- [Hub (ZH-CN)](https://benchmark.apich.org/zh/): 简体中文总览。
+- [Rust Serialization Benchmark](https://benchmark.apich.org/serialization/): interactive calculator & tables.
+- [Payload Catalog](https://benchmark.apich.org/datasets/): dataset descriptions & data-type coverage.
+- [Methodology](https://benchmark.apich.org/methodology/): Criterion, geometric mean & throughput model.
+- [Machine-readable data](https://benchmark.apich.org/data/benchmarks.json): full benchmark results + cross-dataset geometric mean summary.
+- [Site index JSON](https://benchmark.apich.org/data/site.json): all routes and metadata.
+- [Full text](https://benchmark.apich.org/llms-full.txt): summary and leaderboard in plain text.
